@@ -1,17 +1,30 @@
 rules_version = '2';
-// Each person can read, change and delete only their own copy. Everything else is closed.
+// One document per person, users/{their account id}. No names or email addresses, and no roles.
+//   v       always 1
+//   skills  { lesson id: how it's going }, at most 200. The database caps the whole document at 1 MB.
+//   days    ['2026-12-25', …], the days practised
+//   wiped   when they last pressed "Erase my progress", in milliseconds, or 0. It only moves forward.
+// Checked with Google's own rules skills (github.com/firebase/agent-skills) and checks/accounts.cjs.
+// shortcut: what's inside each skill isn't checked, because rules can't loop. Only the owner ever reads it.
 service cloud.firestore {
   match /databases/{db}/documents {
     match /users/{uid} {
-      function mine() { return request.auth != null && request.auth.uid == uid; }
-      function tidy(d) {
-        return d.keys().hasOnly(['v', 'skills', 'days', 'wiped']) && d.v == 1
+      function isOwner() { return request.auth != null && request.auth.uid == uid; }
+      function isProgress(d) {
+        let fields = ['v', 'skills', 'days', 'wiped'];
+        return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
+          && d.v == 1
           && d.skills is map && d.skills.size() <= 200
+          && d.skills.keys().join(',').matches('[a-z0-9_,-]*')
           && d.days is list && d.days.size() <= 8000
-          && d.wiped is number;
+          && d.days.join(',').matches('([0-9]{4}-[0-9]{2}-[0-9]{2}(,[0-9]{4}-[0-9]{2}-[0-9]{2})*)?')
+          && d.wiped is int && d.wiped >= 0
+          && d.wiped <= request.time.toMillis() + 86400000; // a day of slack for a wrong clock
       }
-      allow get, delete: if mine();
-      allow create, update: if mine() && tidy(request.resource.data);
+      allow get, delete: if isOwner();
+      allow create: if isOwner() && isProgress(request.resource.data);
+      allow update: if isOwner() && isProgress(request.resource.data) && request.resource.data.wiped >= resource.data.wiped;
     }
+    match /{everything=**} { allow read, write: if false; }
   }
 }
