@@ -8,7 +8,7 @@ for (const f of readdirSync('.')) if (f.endsWith('.js') && f !== 'sw.js') assert
 for (const f of readdirSync('fonts')) if (f.endsWith('.woff2')) assert(files.includes('fonts/' + f), f);
 for (const [, f] of readFileSync('index.html', 'utf8').matchAll(/(?:href|src)="([^"]+)"/g)) assert(files.includes(f), f + ' is on the page but not saved');
 for (const i of JSON.parse(readFileSync('manifest.webmanifest')).icons) assert.equal(readFileSync(i.src).readUInt32BE(16) + 'x' + readFileSync(i.src).readUInt32BE(20), i.sizes);
-const h = createHash('sha256'); for (const f of files) h.update(f).update(readFileSync(f)); h.update(sw.replace(/'app-\w+'/, ''));
+const h = createHash('sha256'); for (const f of files) h.update(f).update(readFileSync(f)); h.update(readFileSync('vercel.json')).update(sw.replace(/'app-\w+'/, ''));
 const id = `'app-${h.digest('hex').slice(0, 12)}'`;
 if (process.argv.includes('--make')) writeFileSync('sw.js', sw.replace(/'app-\w+'/, id));
 else assert(sw.includes(id), 'the app version is out of date, run npm run make');
