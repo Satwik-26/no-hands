@@ -5,7 +5,7 @@
 @font-face{font-family:'JetBrains Mono';font-weight:700;font-display:swap;src:url(fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2')}
 :root{color-scheme:light dark;
 --sky:light-dark(#ffc933,#ffc933);--ground:light-dark(#ffc933,#2a1f5c);--onground:light-dark(#241b4b,#fff);
---sun:light-dark(#ff8a3d,#ff9d3d);--hill2:light-dark(#e0607e,#4a2f86);--hill1:light-dark(#6a3fa0,#382570);--road:light-dark(#241b4b,#110c26);
+--sun:light-dark(#fff1c2,#ffdc7a);--hill2:light-dark(#e0607e,#4a2f86);--hill1:light-dark(#6a3fa0,#382570);--road:light-dark(#241b4b,#110c26);
 --bg:light-dark(#fff,#17112f);--ink:light-dark(#241b4b,#f4f0ff);--mute:light-dark(#625a80,#b9b0d8);--line:light-dark(#dcd6ec,#40356b);
 --soft:light-dark(#f4f0fb,#231b45);--hot:light-dark(#ff5a45,#ff705c);--hotd:light-dark(#c93624,#c2402f);
 --ok:light-dark(#d3f1f4,#0b3f47);--okink:light-dark(#00545f,#9be9f2);--okbtn:#007a89;--okd:#00535e;
@@ -36,7 +36,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .brand{font-weight:800;font-size:20px;letter-spacing:-.02em;margin-right:auto}
 .pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;background:light-dark(#fff,#3b2d78);font-weight:600}
 .pill svg{width:22px;height:22px}
-.scene{position:absolute;inset:auto 0 0;width:100%;height:420px}
+.scene{overflow:visible;position:absolute;inset:auto 0 0;width:100%;height:420px}
 .heroin{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:end;min-height:500px}
 .pitch{align-self:start;padding-top:28px;display:grid;gap:14px;justify-items:start}
 h1{font-size:clamp(34px,5.4vw,52px)}
@@ -67,7 +67,7 @@ h2{font-size:clamp(26px,3.6vw,34px)}
 .stop.next>span{box-shadow:0 0 0 6px var(--sky);animation:ping 1.8s infinite}@keyframes ping{50%{box-shadow:0 0 0 12px color-mix(in srgb,var(--sky) 35%,transparent)}}
 .how{background:var(--soft);margin-top:36px;padding-block:44px 52px}
 .how ol{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
-.how .kapi{width:min(100%,190px)}.how .spin,.how .bob,.how .loose{animation:none}.how b{display:block;font-size:20px;font-weight:800}
+.kapi{overflow:visible}.how .kapi{width:min(100%,190px)}.how .spin,.how .bob,.how .loose{animation:none}.how b{display:block;font-size:20px;font-weight:800}
 .how li p{color:var(--mute)}
 
 /* lesson */

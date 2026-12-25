@@ -1,6 +1,6 @@
 // Keeps the app on the device so it opens with no internet.
-// A new version downloads in the background and takes over the next time the app is opened, so one visit never mixes two versions.
-const APP = 'app-1ef787c11192'; // stamped by `npm run make`, so every change to the files is a new version
+// A new version downloads in the background and takes over from the home screen (app.js says when), so one visit never mixes two versions.
+const APP = 'app-e21a670a5c71'; // stamped by `npm run make`, so every change to the files is a new version
 const PYTHON = 'python-0.29.5'; // its own cache, so an app update doesn't download 12 MB again
 const FILES = ['./', 'style.css', 'manifest.webmanifest', 'app.js', 'art.js', 'core.js', 'content.js', 'content-py.js', 'content-algo.js', 'content-ml.js', 'py-made.js', 'py.js', 'pyload.js', 'pyrunner.js', 'pyworker.js', 'sqlworker.js', 'vendor/sql-wasm-inline.js', 'icons/180.png', 'icons/192.png', 'fonts/lexend-latin-400-normal.woff2', 'fonts/lexend-latin-600-normal.woff2', 'fonts/lexend-latin-800-normal.woff2', 'fonts/jetbrains-mono-latin-400-normal.woff2', 'fonts/jetbrains-mono-latin-700-normal.woff2'];
 const PY_FILES = ['pyodide.mjs', 'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.zip'].map(f => 'vendor/py/' + f);
@@ -11,6 +11,7 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
   await self.clients.claim();
 })()));
 self.addEventListener('message', e => {
+  if (e.data === 'now') self.skipWaiting();
   if (e.data === 'python') e.waitUntil(caches.open(PYTHON).then(async c => { for (const f of PY_FILES) if (!await c.match(f)) await c.add(f); }).catch(() => {}));
 });
 self.addEventListener('fetch', e => {

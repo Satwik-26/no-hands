@@ -18,8 +18,9 @@ const ok = (x, m) => { if (!x) throw new Error('FAILED ' + m); console.log('ok',
   await p.click('#go'); await p.waitForSelector('.code'); ok((await p.locator('table').count()) > 0, 'SQL runs offline');
   await p.goto(url); await p.click('[data-track=py]'); await p.click('[data-id=py-func]'); await p.click('#b'); await p.click('#ck'); await p.waitForSelector('.foot.bad', { timeout: 40000 }); ok(/spaces/.test(await p.textContent('.foot p')), 'Python runs offline');
   swap = s => s.replace(/'app-\w+'/, "'app-next'").replace('Start riding', 'New version'); await new Promise(y => srv.listen(8151, y)); hits = [];
-  await p.goto(url); await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); while (!r.waiting) await new Promise(y => setTimeout(y, 50)); });
-  ok(!hits.some(h => h.includes('/vendor/py/')), 'an update doesn’t download Python again'); await p.close();
-  const q = await c.newPage(); await q.goto(url); await q.waitForTimeout(500); ok((await q.evaluate(() => caches.keys())).sort().join() === 'app-next,python-0.29.5', 'the new version takes over on the next open');
+  await p.goto(url); await p.click('#go'); await p.waitForSelector('.play'); await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); while (!r.waiting) await new Promise(y => setTimeout(y, 50)); });
+  await p.waitForTimeout(500); ok(await p.locator('.play').count(), 'an update doesn’t cut into a ride'); ok(!hits.some(h => h.includes('/vendor/py/')), 'an update doesn’t download Python again');
+  await p.click('#quit'); await p.waitForFunction(async () => (await caches.keys()).sort().join() === 'app-next,python-0.29.5', null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(1000);
+  ok((await p.evaluate(() => caches.keys())).sort().join() === 'app-next,python-0.29.5' && /const web/.test(await p.evaluate(() => fetch('app.js').then(r => r.text()))) && await p.evaluate(() => performance.getEntriesByType('navigation')[0].type) === 'reload', 'the new version takes over on the home screen');
   await b.close(); process.exit();
 })().catch(e => { console.log(e.message.slice(0, 400)); process.exit(1); });

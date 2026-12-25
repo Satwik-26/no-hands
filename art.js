@@ -1,17 +1,19 @@
 // Kapi the capybara on a bike. help 3 to 0 is how much support is still bolted on.
 const wheel = (x, y, r, spokes = 8) => `<g class="spin"><circle cx="${x}" cy="${y}" r="${r}" fill="var(--art-ink)"/><circle cx="${x}" cy="${y}" r="${r * .74}" fill="var(--art-tyre)"/>${Array.from({ length: spokes / 2 }, (_, i) => { const a = i * Math.PI / (spokes / 2), c = Math.cos(a) * r * .74, d = Math.sin(a) * r * .74; return `<path d="M${x - c} ${y - d}L${x + c} ${y + d}" stroke="var(--art-ink)" stroke-width="1.6"/>`; }).join('')}<circle cx="${x}" cy="${y}" r="${r * .16}" fill="var(--art-ink)"/></g>`;
 
+// The skull, then the darker blunt snout, the face, the ear, and a helmet that follows the skull with a strap around the ear.
 const head = mood => `
-  <path d="M116 62C112 38 124 22 144 22h26c12 0 19 8 19 20v11c0 12-8 19-20 19h-34c-10 0-17-3-19-10Z" fill="#a8683c"/>
-  <path d="M166 22h4c12 0 19 8 19 20v11c0 12-8 19-20 19h-10c8-14 11-34 7-50Z" fill="#7d4a2b"/>
-  <circle cx="183" cy="37" r="2.6" fill="#2b1608"/>
-  ${mood === 'sad' ? '<path d="M172 61q6-5 12 0" stroke="#2b1608" stroke-width="3" fill="none" stroke-linecap="round"/>' : mood === 'wow' ? '<ellipse cx="177" cy="59" rx="6" ry="7" fill="#2b1608"/><path d="M172 62q5-5 10 0-2 4-5 4t-5-4Z" fill="#ff7d6b"/>' : '<path d="M169 57q8 7 16-1" stroke="#2b1608" stroke-width="3" fill="none" stroke-linecap="round"/>'}
-  ${mood === 'wow' ? '<path d="M143 45q6-8 12 0" stroke="#2b1608" stroke-width="4" fill="none" stroke-linecap="round"/>' : `<g class="blink"><circle cx="149" cy="43" r="5.5" fill="#2b1608"/><circle cx="151" cy="41" r="1.9" fill="#fff"/></g>${mood === 'sad' ? '<path d="M141 34l12-4" stroke="#2b1608" stroke-width="3" stroke-linecap="round"/>' : ''}`}
-  <ellipse cx="153" cy="57" rx="6" ry="3.6" fill="#e58a63" opacity=".8"/>
-  <circle cx="121" cy="38" r="8" fill="#7d4a2b"/><circle cx="122" cy="39" r="4" fill="#d98c62"/>
-  <path d="M116 31C117 10 131 0 146 0c16 0 27 11 28 27-18-4-39-3-58 4Z" fill="var(--art-hat)"/>
-  <path d="M128 8c-6 5-9 12-10 21l9-3c0-7 1-13 5-20ZM147 1c-3 7-4 15-3 23h9c0-9-1-16-4-23Z" fill="#fff" opacity=".85"/>
-  <path d="M113 33c19-8 42-9 63-4l1 5c-21-5-43-4-63 4Z" fill="var(--art-ink)"/>`;
+  <path d="M110 50C108 30 120 15 140 14L181 21C195 23 202 30 202 41V55C202 67 194 74 181 74L136 77C120 77 111 66 110 50Z" fill="#a8683c"/>
+  <path d="M173 19.6L181 21C195 23 202 30 202 41V55C202 67 194 74 181 74L166 75C178 59 181 38 173 19.6Z" fill="#7d4a2b"/>
+  <ellipse cx="192" cy="34" rx="3.4" ry="2.4" transform="rotate(35 192 34)" fill="#2b1608"/>
+  ${mood === 'sad' ? '<path d="M180 64q7-6 14-1" stroke="#2b1608" stroke-width="3" fill="none" stroke-linecap="round"/>' : mood === 'wow' ? '<ellipse cx="187" cy="59" rx="6" ry="7" fill="#2b1608"/><path d="M182 62q5-5 10 0-2 4-5 4t-5-4Z" fill="#ff7d6b"/>' : '<path d="M175 58q11 8 22-1" stroke="#2b1608" stroke-width="3" fill="none" stroke-linecap="round"/>'}
+  ${mood === 'wow' ? '<path d="M151 39q6-8 12 0" stroke="#2b1608" stroke-width="4" fill="none" stroke-linecap="round"/>' : `<g class="blink"><circle cx="157" cy="37" r="5" fill="#2b1608"/><circle cx="158.8" cy="35.2" r="1.7" fill="#fff"/></g>${mood === 'sad' ? '<path d="M150 29l11-3" stroke="#2b1608" stroke-width="3" stroke-linecap="round"/>' : ''}`}
+  <ellipse cx="156" cy="52" rx="6" ry="3.6" fill="#e58a63" opacity=".8"/>
+  <path d="M114 36L131 58 143 26M131 58L141 77" stroke="var(--art-ink)" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="127.5" cy="38" rx="7.5" ry="9" transform="rotate(-14 127.5 38)" fill="#7d4a2b"/><ellipse cx="128.5" cy="40" rx="3.6" ry="5" transform="rotate(-14 128.5 40)" fill="#e09a70"/>
+  <path d="M105 41C99 14 116-6 141-7 160-7 172 4 174 22 158 20 146 21 136 25 124 29 114 36 105 41Z" fill="var(--art-hat)"/>
+  <path d="M113 22C117 8 128 0 141-1M126 21C132 11 146 7 161 10" stroke="#fff" stroke-width="5.5" fill="none" stroke-linecap="round" opacity=".88"/>
+  <path d="M105 40C114 35 124 29 136 25 147 21 159 20 175 22" stroke="var(--art-ink)" stroke-width="5" fill="none" stroke-linecap="round"/>`;
 
 export function kapi({ help = 0, mood = 'happy', up = false } = {}) {
   return `<svg class="kapi${up ? ' up' : ''}" viewBox="0 -14 214 200" aria-hidden="true">
@@ -23,15 +25,15 @@ export function kapi({ help = 0, mood = 'happy', up = false } = {}) {
   <circle cx="102" cy="140" r="9" fill="var(--art-ink)"/>
   <g class="bob">
   <path d="M70 94h30l-4 7H76Z" fill="var(--art-ink)"/>
-  ${up ? '<g class="wave"><path d="M128 72L196 4" stroke="#7d4a2b" stroke-width="13" stroke-linecap="round"/></g>' : ''}
+  ${up ? '<g class="wave"><path d="M134 64L207 -7" stroke="#7d4a2b" stroke-width="13" stroke-linecap="round"/></g>' : ''}
   <path d="M52 82c-3-22 14-40 42-42 24-1 40 9 40 28 0 20-16 31-44 31-22 0-36-4-38-17Z" fill="#a8683c"/>
   <path d="M52 82c2 13 16 17 38 17 28 0 44-11 44-31-14 14-52 22-82 14Z" fill="#8a532f"/>
   <path d="M88 90q26 4 18 26l-4 20h12" stroke="#7d4a2b" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  ${head(mood)}
+  <g transform="translate(2 -7)">${head(mood)}</g>
   ${up ? '<g class="wave b"><path d="M104 66L78 0" stroke="#a8683c" stroke-width="13" stroke-linecap="round"/></g>' : '<path d="M116 74q14 16 36 3" stroke="#a8683c" stroke-width="13" fill="none" stroke-linecap="round"/>'}
   </g></svg>`;
 }
-export const face = mood => `<svg class="face" viewBox="106 -4 90 82" aria-hidden="true">${head(mood)}</svg>`;
+export const face = mood => `<svg class="face" viewBox="99 -11 107 92" aria-hidden="true">${head(mood)}</svg>`;
 
 export const scene = `<svg class="scene" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
   <circle cx="880" cy="215" r="150" fill="var(--sun)"/>

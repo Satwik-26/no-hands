@@ -47,10 +47,16 @@ const web = !window.claude && 'serviceWorker' in navigator, installed = matchMed
 const iOS = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let offer = null;
 const installBox = () => !web || installed || !(offer || iOS) ? '' : `<section class="get"><div><h2>Keep it on your ${iOS || matchMedia('(pointer:coarse)').matches ? 'phone' : 'computer'}</h2><p>${offer ? 'It opens like any other app, and works with no internet.' : 'Tap Share, then Add to Home Screen. It opens like any other app, and works with no internet. Rides you’ve done in the browser stay in the browser, so add it first.'}</p></div>${offer ? '<button class="btn ok" id="inst">Install the app</button>' : ''}</section>`;
+let fresher = () => {}; // moves to a new version, but only from the home screen so it never cuts into a ride
 if (web) {
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (view === 'home') location.reload(); });
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; if (view === 'home') home(); });
   addEventListener('appinstalled', () => { offer = null; if (view === 'home') home(); });
-  navigator.serviceWorker.register('sw.js').catch(e => console.warn('It won’t work offline here.', e));
+  navigator.serviceWorker.register('sw.js').then(r => {
+    fresher = () => { if (view === 'home' && r.waiting && r.active) r.waiting.postMessage('now'); };
+    r.addEventListener('updatefound', () => r.installing.addEventListener('statechange', () => fresher()));
+    fresher();
+  }).catch(e => console.warn('It won’t work offline here.', e));
   if (installed) { // get Python before the first train tunnel, and ask the browser not to clear saved progress
     navigator.storage?.persist?.();
     navigator.serviceWorker.ready.then(r => r.active.postMessage('python'));
@@ -150,7 +156,7 @@ const mins = { watch: 1, fill: 1, order: 1, alone: 2 };
 const uniq = a => [...new Set(a)];
 
 function home() {
-  view = 'home';
+  view = 'home'; fresher();
   const T = TRACKS[st.track] ? st.track : 'sql', { title, kind, first, skills: mine } = TRACKS[T], paused = ses && (ses.track || 'sql') === T;
   const day = today(), solo = mine.filter(s => C.skill(st, s.id).solo).length, sk = C.streak(st.days, day), done = st.days.includes(day), isNew = !mine.some(s => st.skills[s.id]);
   const ride = paused ? ses.items.slice(ses.i) : C.plan(st, day, () => 0, T);
