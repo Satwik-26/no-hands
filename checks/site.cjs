@@ -16,7 +16,7 @@ const ok = (x, m) => { if (!x) throw new Error('FAILED ' + m); console.log('ok',
   const bad = (await (await c.newCDPSession(p)).send('Page.getInstallabilityErrors')).installabilityErrors.map(e => e.errorId).filter(e => e !== 'in-incognito'); ok(!bad.length, 'installable ' + bad);
   await p.reload(); await c.route('https://accounts.google.com/**', r => r.fulfill({ body: 'Google' })); await p.click('#who'); await p.click('#in'); await p.waitForURL('https://accounts.google.com/**'); const to = new URL(p.url()).searchParams;
   ok(to.get('redirect_uri') === new URL(url).origin + '/' && to.get('client_id'), 'sign in goes to Google'); await p.goto(url);
-  ok(await p.evaluate(() => Promise.all(['identitytoolkit', 'securetoken', 'firestore'].map(h => fetch(`https://${h}.googleapis.com/`)))).then(() => true, () => false), 'the saved copy may talk to Firebase');
+  ok(await p.evaluate(() => Promise.all(['identitytoolkit', 'securetoken', 'firestore'].map(h => fetch(`https://${h}.googleapis.com/`, { mode: 'no-cors' })))).then(() => true, () => false), 'the saved copy may talk to Firebase');
   await rides('online');
   await p.goto(url); await p.click('[data-track=sql]'); await p.click('[data-id=where]'); await p.click('#b'); await p.fill('textarea', 'with recursive t(n) as (select 1 union all select n+1 from t) select count(*) from t'); await p.click('#run');
   await p.waitForSelector('.foot.bad', { timeout: 12000 }); ok(/never finished/.test(await p.textContent('.foot p')), 'an endless query is stopped');
