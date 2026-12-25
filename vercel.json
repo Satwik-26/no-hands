@@ -1,7 +1,7 @@
 {
   "framework": null,
   "installCommand": "",
-  "buildCommand": "",
+  "buildCommand": "npm test",
   "outputDirectory": ".",
   "headers": [
     { "source": "/(.*)", "headers": [

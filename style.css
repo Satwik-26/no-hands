@@ -5,7 +5,7 @@
 @font-face{font-family:'JetBrains Mono';font-weight:700;font-display:swap;src:url(fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2')}
 :root{color-scheme:light dark;
 --sky:light-dark(#ffc933,#ffc933);--ground:light-dark(#ffc933,#2a1f5c);--onground:light-dark(#241b4b,#fff);
---sun:light-dark(#ff8a3d,#ff5a45);--hill2:light-dark(#e0607e,#4a2f86);--hill1:light-dark(#6a3fa0,#382570);--road:light-dark(#241b4b,#110c26);
+--sun:light-dark(#ff8a3d,#ff9d3d);--hill2:light-dark(#e0607e,#4a2f86);--hill1:light-dark(#6a3fa0,#382570);--road:light-dark(#241b4b,#110c26);
 --bg:light-dark(#fff,#17112f);--ink:light-dark(#241b4b,#f4f0ff);--mute:light-dark(#625a80,#b9b0d8);--line:light-dark(#dcd6ec,#40356b);
 --soft:light-dark(#f4f0fb,#231b45);--hot:light-dark(#ff5a45,#ff705c);--hotd:light-dark(#c93624,#c2402f);
 --ok:light-dark(#d3f1f4,#0b3f47);--okink:light-dark(#00545f,#9be9f2);--okbtn:#007a89;--okd:#00535e;
@@ -80,7 +80,7 @@ h2{font-size:clamp(26px,3.6vw,34px)}
 .prog .kapi{position:absolute;right:-24px;bottom:6px;width:48px}
 .stage{flex:1;width:100%;max-width:1080px;margin:0 auto;padding:14px 20px 170px}
 .tag{color:var(--mute);font-weight:600;margin-bottom:6px}
-.stage h2{font-size:clamp(23px,3.2vw,30px);max-width:32ch}
+.stage h1{font-size:clamp(23px,3.2vw,30px);max-width:32ch}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px 32px;margin-top:20px;align-items:start}
 .pane{display:grid;gap:14px;align-content:start}
 .code,.ed{background:var(--code);color:#f4f0ff;border-radius:18px;font:400 16px/1.75 "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none}
@@ -169,3 +169,4 @@ dialog .btn{width:100%;margin-top:12px}dialog p{color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.conf{display:none}}
 /* installing it as an app */
 .get{margin:40px 0 0;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}.get p{color:var(--mute);max-width:46ch}
+.data{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding-block:28px}.data p{color:var(--mute)}

@@ -98,10 +98,13 @@ const isPy = s => trackOf(s.id) !== 'sql';
 const taskOf = (s, it) => it.k === 'alone' ? s.alone[it.task] : s[it.k];
 const answerOf = (s, it) => it.k === 'fill' ? fillAnswer(s.fill.code) : codeOf(taskOf(s, it));
 const madeKey = (s, it) => `${s.id} ${it.k}${it.k === 'alone' ? it.task : ''}`;
+// Queries the app wrote itself run on the page. Typed ones go to a worker, because they might never finish.
+const sqlSide = PY.sqlRunner(async () => { await ready; return (op, args) => C.sqlOps[op](SQL, args); });
+const typed = (op, args, hung) => sqlSide.ask(op, args).catch(e => { if (e.message !== 'hang') throw e; return hung; });
 // ok, msg, got (a table), good (a mark per row), broke, use (the call that failed)
 async function check(s, it, code) {
   const t = taskOf(s, it);
-  if (!isPy(s)) return C.check(SQL, it.seed, code, answerOf(s, it), t.ordered || s.id === 'order');
+  if (!isPy(s)) return typed('check', { seed: it.seed, sql: code, answer: answerOf(s, it), ordered: t.ordered || s.id === 'order' }, { ...PY.HANG, got: { error: PY.HANG.msg } });
   let r;
   try { r = await PY.ask('check', { code, seed: it.seed, task: { eg: t.eg, gen: t.gen, answer: answerOf(s, it) } }); }
   catch (e) { if (e.message !== 'hang') throw e; r = PY.HANG; }
@@ -111,10 +114,10 @@ const example = (s, it) => isPy(s) ? `<p class="rows">What it should do</p>${tab
 const load = s => isPy(s) ? PY.boot() : ready;
 // While Python downloads, say so on the button that is waiting for it.
 async function waiting(b, work) {
-  const old = b.textContent; b.disabled = true;
-  const t = setTimeout(() => PY.onProgress(p => { b.textContent = p < 100 ? `Getting Python ready ${p}%` : 'Running…'; }), 250);
+  const old = b.textContent, py = isPy(byId(ses.items[ses.i].id)); b.disabled = true;
+  const t = setTimeout(() => PY.onProgress(p => { b.textContent = py && p < 100 ? `Getting Python ready ${p}%` : 'Running…'; }), 250);
   try { return await work(); }
-  catch (e) { console.error(e); if (b.isConnected) bad('Python didn’t load.', 'Check your connection and try again.', [['Try again', () => location.reload(), 'hot']]); }
+  catch (e) { console.error(e); if (b.isConnected) bad(`${py ? 'Python' : 'The database'} didn’t load.`, 'Check your connection and try again.', [['Try again', () => location.reload(), 'hot']]); }
   finally { clearTimeout(t); PY.onProgress(() => {}); b.textContent = old; b.disabled = false; }
 }
 
@@ -165,15 +168,17 @@ function home() {
       <button class="btn ink" id="go">${paused ? 'Carry on' : isNew ? 'Start riding' : done ? 'Ride again' : 'Start today’s ride'}</button></div>
       ${kapi({ help: isNew ? 3 : 0, up: solo > 0 && !isNew, mood: solo ? 'wow' : 'happy' })}</div>
   </header>
-  <main class="wrap">
+  <main><div class="wrap">
     <section class="week" aria-label="This week"><div><big>${sk.n}</big>day streak</div>
       <div class="dots">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l, i) => { const d = C.addDays(C.monday(day), i), on = st.days.includes(d); return `<div class="${on ? 'on' : ''} ${d === day ? 'now' : ''}"><i>${on ? TICK : ''}</i>${l}<span class="sr">${on ? 'done' : 'not done'}</span></div>`; }).join('')}</div>
       <p>${sk.spare ? `You can miss ${sk.spare} more ${sk.spare === 1 ? 'day' : 'days'} this week and keep your streak.` : 'No spare days left this week.'}</p></section>
     <h2>The road</h2><div class="map" id="map"></div>
     ${installBox()}
-  </main>
+  </div>
   <section class="how"><div class="wrap"><h2>Every skill takes help away</h2><ol>
-    ${[['Watch', T !== 'sql' ? 'See code run one line at a time.' : 'See a query built line by line, with its result.'], ['Fill', T !== 'sql' ? 'Same kind of code, with three gaps.' : 'Same kind of query, with three gaps.'], ['Order', 'All the lines, shuffled.'], ['Alone', 'Blank page. Do it again on a later day and it’s yours.']].map(([t, d], i) => `<li>${kapi({ help: 3 - i, up: i === 3, mood: i === 3 ? 'wow' : 'happy' })}<b>${t}</b><p>${d}</p></li>`).join('')}</ol></div></section>`;
+    ${[['Watch', T !== 'sql' ? 'See code run one line at a time.' : 'See a query built line by line, with its result.'], ['Fill', T !== 'sql' ? 'Same kind of code, with three gaps.' : 'Same kind of query, with three gaps.'], ['Order', 'All the lines, shuffled.'], ['Alone', 'Blank page. Do it again on a later day and it’s yours.']].map(([t, d], i) => `<li>${kapi({ help: 3 - i, up: i === 3, mood: i === 3 ? 'wow' : 'happy' })}<b>${t}</b><p>${d}</p></li>`).join('')}</ol></div></section></main>
+  <footer class="wrap data"><p>${cloud ? 'Your progress is saved to your Claude account.' : 'Your progress stays on this device. Nothing is sent to us.'}</p><button class="btn plain" id="erase">Erase my progress</button></footer>`;
+  $('#erase').onclick = erase;
   $('#go').onclick = () => { sfx.tap(); paused ? play() : start(C.plan(st, today(), pickN, T)); };
   $$('[data-track]').forEach(b => b.onclick = () => { if (b.dataset.track === T) return; sfx.tap(); st.track = b.dataset.track; save(); home(); $(`[data-track="${st.track}"]`).focus({ preventScroll: true }); });
   $('#snd').onclick = e => { st.sound = !st.sound; save(); e.currentTarget.innerHTML = speaker(st.sound); e.currentTarget.setAttribute('aria-pressed', st.sound); sfx.yes(); };
@@ -221,6 +226,12 @@ function sheet(id) {
   $('#x', dlg).onclick = () => dlg.close();
   dlg.showModal();
 }
+function erase() {
+  dlg.innerHTML = `<h2 id="dt">Erase your progress?</h2><p>Your streak and every skill go back to zero. You can’t undo this.</p><button class="btn plain" id="x">Keep it</button><button class="btn hot" id="yes">Erase it all</button>`;
+  $('#x', dlg).onclick = () => dlg.close();
+  $('#yes', dlg).onclick = () => { dlg.close(); st = C.fresh(); ses = null; keep(); save(); home(); scrollTo(0, 0); say('Your progress is erased.'); };
+  dlg.showModal();
+}
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 
 /* ---------- a ride ---------- */
@@ -229,12 +240,13 @@ function play() {
   const it = ses.items[ses.i];
   if (!it) return finish();
   if (ses.items.some(x => trackOf(x.id) !== 'sql')) PY.boot().catch(() => {}); // start the download while they read
+  if (ses.items.some(x => trackOf(x.id) === 'sql')) sqlSide.boot().catch(() => {});
   if (!SQL && !isPy(it)) { app.innerHTML = '<p class="load">Pumping up the tyres…</p>'; ready.then(play); return; }
   view = 'play';
   const s = byId(it.id), help = { watch: 3, fill: 2, order: 1, alone: 0 }[it.k];
-  app.innerHTML = `<div class="play"><div class="bar"><button class="x" id="quit" aria-label="Stop for now">${X}</button>
-    <div class="prog" role="progressbar" aria-label="Ride progress" aria-valuemin="0" aria-valuemax="${ses.items.length}" aria-valuenow="${ses.i}"><i style="width:${Math.max(6, ses.i / ses.items.length * 100)}%">${kapi({ help })}</i></div></div>
-    <main class="stage"><p class="tag">${s.name} · ${{ watch: 'Watch', fill: 'Fill the gaps', order: 'Put it in order', alone: it.review ? 'From memory' : 'On your own' }[it.k]}</p><div id="body"></div></main><div class="foot" id="foot"></div></div>`;
+  app.innerHTML = `<div class="play"><header class="bar"><button class="x" id="quit" aria-label="Stop for now">${X}</button>
+    <div class="prog" role="progressbar" aria-label="Ride progress" aria-valuemin="0" aria-valuemax="${ses.items.length}" aria-valuenow="${ses.i}"><i style="width:${Math.max(6, ses.i / ses.items.length * 100)}%">${kapi({ help })}</i></div></header>
+    <main class="stage"><p class="tag">${s.name} · ${{ watch: 'Watch', fill: 'Fill the gaps', order: 'Put it in order', alone: it.review ? 'From memory' : 'On your own' }[it.k]}</p><div id="body"></div></main><footer class="foot" id="foot"></footer></div>`;
   $('#quit').onclick = () => { sfx.tap(); keep(); home(); scrollTo(0, 0); };
   scrollTo(0, 0);
   ({ watch: isPy(s) ? watchPy : watch, fill, order, alone })[it.k](s, it);
@@ -263,7 +275,7 @@ function watch(s, it) {
   const code = sql.split('\n').map(l => `<span class="ln ${i && !prev.includes(l) ? 'new' : ''}">${paint(l)}</span>`).join('');
   const n = res.rows.length, before = i ? C.run(SQL, data, s.watch[i - 1][0]).rows.length : 0;
   const show = guessed => {
-    $('#body').innerHTML = `<h2>${esc(s.q)}</h2><div class="two"><div class="pane"><pre class="code">${code}</pre>${last && !guessed ? talk('Here’s the whole query. How many rows do you think it gives back?') : talk(note)}</div>
+    $('#body').innerHTML = `<h1>${esc(s.q)}</h1><div class="two"><div class="pane"><pre class="code">${code}</pre>${last && !guessed ? talk('Here’s the whole query. How many rows do you think it gives back?') : talk(note)}</div>
       <div class="pane" id="out">${last && !guessed ? `<div class="opts">${uniq([n, before, 1, n + 2, 24, 3]).slice(0, 3).sort((a, b) => a - b).map(x => `<button class="btn plain" data-n="${x}">${x}</button>`).join('')}</div>` : table(res)}</div></div>`;
     const back = i ? '<button class="btn plain" id="bk">Back</button>' : '';
     if (last && !guessed) {
@@ -282,7 +294,7 @@ function watch(s, it) {
 function watchPy(s) {
   const w = s.watch, S = MADE.steps[s.id], i = Math.min(ses.w, S.length - 1), last = i === S.length - 1, back = i ? '<button class="btn plain" id="bk">Back</button>' : '';
   const to = n => { ses.w = n; keep(); watchPy(s); };
-  $('#body').innerHTML = `<h2>${esc(w.q)}</h2><p class="rows" style="margin-top:10px">Running <code class="pre">${esc(w.call)}</code></p><div class="steps wide">${last ? frame(w.code, w.call, S, i - 1, 'The next step is the answer. What does it give back?') : frame(w.code, w.call, S, i, w.notes[S[i].line])}</div>`;
+  $('#body').innerHTML = `<h1>${esc(w.q)}</h1><p class="rows" style="margin-top:10px">Running <code class="pre">${esc(w.call)}</code></p><div class="steps wide">${last ? frame(w.code, w.call, S, i - 1, 'The next step is the answer. What does it give back?') : frame(w.code, w.call, S, i, w.notes[S[i].line])}</div>`;
   if (last) {
     $('.steps').insertAdjacentHTML('beforeend', `<div class="opts">${C.shuffle(w.guess, C.rng(s.id.length + S.length)).map(x => `<button class="btn plain code-btn" data-g="${esc(x)}">${esc(x)}</button>`).join('')}</div>`);
     foot(back + '<button class="btn hot" disabled>Next</button>');
@@ -305,7 +317,7 @@ function fill(s, it) {
   const f = s.fill, py = isPy(s), parts = f.code.split(new RegExp(HOLE, 'g')), r = C.rng(it.seed * 7), n = (parts.length - 1) / 3;
   const chips = C.shuffle(Array.from({ length: n }, (_, i) => [parts[i * 3 + 1], parts[i * 3 + 2]]).flat(), r), set = Array(n).fill(null);
   let tries = 0;
-  $('#body').innerHTML = `<h2>${esc(f.q)}</h2><div class="two"><div class="pane"><pre class="code" id="code"></pre><div class="chips">${chips.map((c, i) => `<button class="chip" data-c="${i}">${esc(c)}</button>`).join('')}</div></div><div class="pane" id="out"></div></div>`;
+  $('#body').innerHTML = `<h1>${esc(f.q)}</h1><div class="two"><div class="pane"><pre class="code" id="code"></pre><div class="chips">${chips.map((c, i) => `<button class="chip" data-c="${i}">${esc(c)}</button>`).join('')}</div></div><div class="pane" id="out"></div></div>`;
   const aside = () => { $('#out').innerHTML = py ? example(s, it) : peek(it.seed); if (!py) tabs($('#out'), it.seed); };
   aside();
   const sql = () => parts.map((p, i) => i % 3 === 0 ? p : i % 3 === 1 ? chips[set[(i - 1) / 3]] : '').join('');
@@ -330,7 +342,7 @@ function order(s, it) {
   if (mix.every((x, i) => x === i)) mix.reverse();
   let tries = 0;
   const py = isPy(s);
-  $('#body').innerHTML = `<h2>${esc(o.q)}</h2><div class="two"><div class="slots" id="slots"></div><div class="pane" id="out"><div class="stack">${mix.map(i => `<button class="chip" data-l="${i}">${esc(o.lines[i][0].trim())}</button>`).join('')}</div>${py ? example(s, it) : ''}</div></div>`;
+  $('#body').innerHTML = `<h1>${esc(o.q)}</h1><div class="two"><div class="slots" id="slots"></div><div class="pane" id="out"><div class="stack">${mix.map(i => `<button class="chip" data-l="${i}">${esc(o.lines[i][0].trim())}</button>`).join('')}</div>${py ? example(s, it) : ''}</div></div>`;
   const locked = () => /good|bad/.test($('#foot').className);
   const draw = () => {
     $('#slots').innerHTML = put.map((i, p) => `<button class="chip" style="${hang(o.lines[i][0])}" data-p="${p}" aria-label="Remove ${esc(o.lines[i][0].trim())}">${esc(o.lines[i][0])}</button>`).join('') + (put.length < mix.length ? '<div class="none">Tap a line to add it here</div>' : '');
@@ -338,7 +350,7 @@ function order(s, it) {
     $$('[data-p]').forEach(b => b.onclick = () => { if (locked()) return; sfx.tap(); put.splice(b.dataset.p, 1); draw(); });
     foot(`<button class="btn hot" id="ck" ${put.length < mix.length ? 'disabled' : ''}>Check</button>`); $('#ck').onclick = test;
   };
-  const show = () => { $('#body').innerHTML = `<h2>${esc(o.q)}</h2><div class="pane" style="margin-top:20px">${solution(o.lines, py)}${example(s, it)}</div>`; foot('<button class="btn hot" id="ck">Continue</button>'); $('#ck').onclick = next; scrollTo(0, 0); };
+  const show = () => { $('#body').innerHTML = `<h1>${esc(o.q)}</h1><div class="pane" style="margin-top:20px">${solution(o.lines, py)}${example(s, it)}</div>`; foot('<button class="btn hot" id="ck">Continue</button>'); $('#ck').onclick = next; scrollTo(0, 0); };
   const test = async () => {
     const res = await waiting($('#ck'), () => check(s, it, put.map(i => o.lines[i][0]).join('\n'))); if (!res || !$('#slots')) return;
     if (res.ok) { $('#out').innerHTML = table(res.got); return good('Read it from top to bottom once before you go on.'); }
@@ -364,7 +376,7 @@ const PYSIGNS = ['(', ')', '[', ']', '{', '}', ':', ',', '.', "'", '=', '==', '+
 const BREAK = /^(FROM|WHERE|GROUP BY|HAVING|ORDER BY|LIMIT|JOIN|LEFT JOIN|AND)$/;
 function alone(s, it) {
   const a = s.alone[it.task], py = isPy(s);
-  $('#body').innerHTML = `<h2>${esc(a.q)}</h2><div class="two"><div class="pane"><div class="ed"><pre aria-hidden="true" id="hl"></pre><textarea id="sql" aria-label="${py ? 'Your code. Tab moves the line in, press Escape first to leave the box.' : 'Your query'}" placeholder="Write your ${py ? 'code' : 'query'} here" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div>
+  $('#body').innerHTML = `<h1>${esc(a.q)}</h1><div class="two"><div class="pane"><div class="ed"><pre aria-hidden="true" id="hl"></pre><textarea id="sql" aria-label="${py ? 'Your code. Tab moves the line in, press Escape first to leave the box.' : 'Your query'}" placeholder="Write your ${py ? 'code' : 'query'} here" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div>
     ${py ? '<div class="keys"><button class="chip col" data-in>Move in</button><button class="chip col" data-out>Move out</button></div>' : '<div class="keys" id="cols" aria-label="Table and column names"></div>'}<div class="keys" aria-label="${py ? 'Python' : 'SQL'} words">${(py ? [...PYSIGNS, ...PYKEYS] : [...SIGNS, ...KEYS]).map(k => `<button class="chip" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div><div id="res"></div></div>
     <div class="pane" id="side">${py ? example(s, it) : peek(it.seed)}</div></div>`;
   const ta = $('#sql'), hl = () => { $('#hl').innerHTML = paint(ta.value, py) + '\n'; };
@@ -399,14 +411,14 @@ function alone(s, it) {
   const showPy = r => { const at = $('#side'); at.innerHTML = r.rows.length ? table(r.got, r.good) : example(s, it); if (r.out) at.insertAdjacentHTML('beforeend', `<p class="rows">Printed</p><pre class="code">${esc(r.out)}</pre>`); if (!r.broke || r.line) steps(r, at); at.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); };
   const tryIt = async () => {
     if (py) { const r = await waiting($('#run'), () => check(s, it, ta.value)); if (!r || !ta.isConnected) return; idle(); showPy(r); if (r.broke) bad('It didn’t run.', r.msg, [['Keep writing', () => { idle(); ta.focus(); }, 'hot']]); else sfx.tap(); return; }
-    const r = C.run(SQL, C.makeData(it.seed), ta.value); idle(); if (r.error) return bad('It didn’t run.', r.error, [['Keep writing', () => { idle(); ta.focus(); }, 'hot']]); sfx.tap(); $('#res').innerHTML = table(r); $('#res').scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+    const r = await waiting($('#run'), () => typed('run', { seed: it.seed, sql: ta.value }, { error: PY.HANG.msg })); if (!r || !ta.isConnected) return; idle(); if (r.error) return bad('It didn’t run.', r.error, [['Keep writing', () => { idle(); ta.focus(); }, 'hot']]); sfx.tap(); $('#res').innerHTML = table(r); $('#res').scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
   };
   const show = () => {
     C.record(st, it.id, false, today(), Date.now()); if (C.skill(st, it.id).step < 4) st.skills[it.id].step = 3; save();
     ses.touched.push(it.id); ses.items.splice(ses.i + 1, 0, C.aloneItem(st, it.id, pickN, it.review)); ses.seen = true; delete ses.draft; keep(); solved();
   };
   const solved = () => {
-    $('#body').innerHTML = `<h2>${esc(a.q)}</h2><div class="pane" style="margin-top:20px">${talk('Read each line and why it’s there. Next you’ll write a similar one yourself.')}${solution(a.lines, py)}<div id="res">${example(s, it)}</div>${py ? '<div><button class="btn plain" id="st">Watch it run</button><div id="box"></div></div>' : ''}</div>`;
+    $('#body').innerHTML = `<h1>${esc(a.q)}</h1><div class="pane" style="margin-top:20px">${talk('Read each line and why it’s there. Next you’ll write a similar one yourself.')}${solution(a.lines, py)}<div id="res">${example(s, it)}</div>${py ? '<div><button class="btn plain" id="st">Watch it run</button><div id="box"></div></div>' : ''}</div>`;
     $('#st')?.addEventListener('click', e => { sfx.tap(); e.currentTarget.remove(); stepper($('#box'), codeOf(a), a.eg[0]); });
     foot('<button class="btn hot" id="ck">Now I’ll write one</button>'); $('#ck').onclick = next; scrollTo(0, 0);
   };

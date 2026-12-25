@@ -25,7 +25,7 @@ const V = { phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMo
   await p.click('[data-a="0"]'); for (const c of ['minutes', 'return', '/']) await p.click(`[data-c]:text-is("${c}")`); await p.click('#ck'); console.log('fill', await verdict()); await p.click('#ok');
   await shot('order'); for (let i = 0; i < 4; i++) await p.click(`[data-l="${i}"]`); await p.click('#ck'); console.log('order', await verdict()); await p.click('#ok');
   // alone: message(name, km) is whichever task is first
-  const q = async () => { const t = (await p.textContent('.stage h2')).trim(); return PY_SKILLS.flatMap(s => s.alone).find(a => a.q === t); };
+  const q = async () => { const t = (await p.textContent('.stage h1')).trim(); return PY_SKILLS.flatMap(s => s.alone).find(a => a.q === t); };
   let a = await q(); console.log('starter', JSON.stringify(await p.inputValue('#sql'))); await shot('alone', true);
   if (name === 'phone') { for (const k of ['return', '(', 'len(', ')']) await p.click(`[data-k="${k}"]`); await p.click('[data-in]'); console.log('keys', JSON.stringify(await p.inputValue('#sql'))); await p.click('[data-out]'); console.log('out', JSON.stringify(await p.inputValue('#sql'))); }
   else { await p.focus('#sql'); await p.keyboard.press('Control+End'); await p.keyboard.type('for i in [1]:\nif i:\npass'); await p.keyboard.press('Enter'); await p.keyboard.press('Backspace'); await p.keyboard.press('Backspace'); await p.keyboard.type('return 1'); console.log('typed', JSON.stringify(await p.inputValue('#sql'))); await p.keyboard.press('Escape'); await p.keyboard.press('Tab'); console.log('left the box:', await p.evaluate(() => document.activeElement.id !== 'sql')); }

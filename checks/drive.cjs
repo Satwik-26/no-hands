@@ -25,7 +25,7 @@ http.createServer((q, r) => { const f = path.join(process.cwd(), q.url === '/' ?
     await p.fill('#sql', "SELECT name FROM riders WHERE plan = 'month'"); await p.click('#ck'); await shot('alonebad', true);
     await p.reload(); console.log(name, 'resume:', await p.textContent('#go')); await p.click('#go'); console.log(name, 'draft kept:', (await p.inputValue('#sql')).length > 0);
     await p.click('#ck'); await p.click('[data-a="0"]'); await shot('solution', true); await p.click('#ck');
-    const solve = async () => { const q = (await p.textContent('.stage h2')).trim(); const a = SKILLS.flatMap(s => s.alone).find(a => a.q === q); await p.fill('#sql', sqlOf(a)); await p.click('#ck'); await p.waitForSelector('#ok'); };
+    const solve = async () => { const q = (await p.textContent('.stage h1')).trim(); const a = SKILLS.flatMap(s => s.alone).find(a => a.q === q); await p.fill('#sql', sqlOf(a)); await p.click('#ck'); await p.waitForSelector('#ok'); };
     await solve(); await shot('aloneok'); await p.click('#ok'); await shot('end'); await p.click('#ok'); await shot('home2', true);
     // next day: write it again, earn the skill
     await p.evaluate(() => { const s = JSON.parse(localStorage.nohands); s.skills.where.pass = '2020-01-01'; s.skills.where.due = '2020-01-02'; s.skills.having = { step: 4, solo: true, lvl: 1, pass: '2020-01-01', due: '2099-01-01', n: 2, t: 1 }; s.skills.group = { step: 2, solo: false, lvl: 0, pass: null, due: null, n: 0, t: 1 }; localStorage.nohands = JSON.stringify(s); });

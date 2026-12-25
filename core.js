@@ -51,7 +51,6 @@ export function run(SQL, data, sql) {
   try {
     const st = db.prepare(sql);
     const cols = st.getColumnNames(), rows = [];
-    // shortcut: a query that never returns a row can still hang the tab, move SQL to a worker if that ever happens
     while (rows.length <= MAX_ROWS && st.step()) rows.push(st.get());
     st.free();
     if (!cols.length) return { error: 'That ran, but it gave no result. Start with SELECT.' };
@@ -100,6 +99,12 @@ export function check(SQL, seed, sql, answer, ordered) {
   if (!compare(run(SQL, h, sql), run(SQL, h, answer), ordered).ok) return { ok: false, got, msg: 'It works on this data, but not on fresh data. Did you type in something you read off the table?' };
   return { ok: true, got };
 }
+
+// What sqlworker.js can be asked to do with a query someone typed.
+export const sqlOps = {
+  run: (SQL, { seed, sql }) => run(SQL, makeData(seed), sql),
+  check: (SQL, { seed, sql, answer, ordered }) => check(SQL, seed, sql, answer, ordered)
+};
 
 // Dates are local YYYY-MM-DD strings.
 export const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

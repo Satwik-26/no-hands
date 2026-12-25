@@ -1,13 +1,15 @@
-// The page's side of Python. A worker keeps the page alive when code hangs, and can be thrown away.
+// The page's side of running code. A worker keeps the page alive when code hangs, and can be thrown away.
 const LIMIT = 8000;
-let w, up, n = 0, progress = 0, watcher = () => {};
-const waiting = new Map();
+let progress = 0, watcher = () => {};
 export const onProgress = f => { watcher = f; f(progress); };
 const tell = p => { progress = p; watcher(p); };
 
-function viaWorker() {
-  return new Promise((ok, no) => {
-    w = new Worker(new URL('./pyworker.js', import.meta.url), { type: 'module' });
+// onPage starts the same thing on the page itself, for places that block workers.
+function runner(open, onPage) {
+  let w, up, n = 0;
+  const waiting = new Map();
+  const viaWorker = () => new Promise((ok, no) => {
+    w = open();
     w.onerror = e => no(e.message || 'worker blocked');
     w.onmessage = ({ data: d }) => {
       if ('progress' in d) return tell(d.progress);
@@ -20,9 +22,12 @@ function viaWorker() {
       waiting.get(d.id)?.(d); waiting.delete(d.id);
     };
   });
+  const boot = () => up ||= viaWorker().catch(e => { console.warn('Code is running on the page itself.', e); w?.terminate(); return onPage(); }).catch(e => { up = null; throw e; });
+  return { boot, ask: async (op, args) => (await boot())(op, args) };
 }
-export function boot() {
-  return up ||= viaWorker().catch(async e => { console.warn('Python is running on the page itself.', e); w?.terminate(); return (await import('./pyload.js')).start(tell); }).then(a => { tell(100); return a; }, e => { up = null; throw e; });
-}
-export async function ask(op, args) { return (await boot())(op, args); }
+const python = runner(() => new Worker(new URL('./pyworker.js', import.meta.url), { type: 'module' }), async () => (await import('./pyload.js')).start(tell));
+export const boot = () => python.boot().then(a => { tell(100); return a; });
+export const ask = async (op, args) => (await boot())(op, args);
+// onPage: a function that gives back (op, args) => result
+export const sqlRunner = onPage => runner(() => new Worker(new URL('./sqlworker.js', import.meta.url)), onPage);
 export const HANG = { ok: false, broke: true, msg: 'It never finished, so I stopped it. Look for a loop that never ends.', rows: [] };
