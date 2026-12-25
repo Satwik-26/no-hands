@@ -1,0 +1,17 @@
+rules_version = '2';
+// Each person can read, change and delete only their own copy. Everything else is closed.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /users/{uid} {
+      function mine() { return request.auth != null && request.auth.uid == uid; }
+      function tidy(d) {
+        return d.keys().hasOnly(['v', 'skills', 'days', 'wiped']) && d.v == 1
+          && d.skills is map && d.skills.size() <= 200
+          && d.days is list && d.days.size() <= 8000
+          && d.wiped is number;
+      }
+      allow get, delete: if mine();
+      allow create, update: if mine() && tidy(request.resource.data);
+    }
+  }
+}

@@ -170,3 +170,6 @@ dialog .btn{width:100%;margin-top:12px}dialog p{color:var(--mute)}
 /* installing it as an app */
 .get{margin:40px 0 0;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}.get p{color:var(--mute);max-width:46ch}
 .data{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding-block:28px}.data p{color:var(--mute)}
+/* accounts and the privacy page */
+.btn.google{--b:#fff;--c:#1f1f1f;border:2px solid #747775}.small{font-size:14px;color:var(--mute)}a{color:inherit;text-underline-offset:3px}
+.words{max-width:680px;padding-block:28px 64px}.words h1{margin:24px 0 12px}.words h2{font-size:22px;margin:32px 0 8px}.words p,.words ul{margin:0 0 12px}.words a{color:var(--okink)}

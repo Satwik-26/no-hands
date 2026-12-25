@@ -159,8 +159,21 @@ export function streak(days, today) {
 }
 
 export function merge(a, b) {
-  const out = { ...fresh(), ...a, skills: { ...a.skills }, days: [...new Set([...a.days, ...b.days])].sort() };
-  for (const [id, k] of Object.entries(b.skills)) if (!out.skills[id] || k.t > out.skills[id].t) out.skills[id] = k;
+  // Whatever was there before the last "erase" on any device goes.
+  const wiped = Math.max(a.wiped || 0, b.wiped || 0), wipeDay = wiped && iso(new Date(wiped));
+  const left = x => {
+    if ((x.wiped || 0) === wiped) return x;
+    const skills = Object.fromEntries(Object.entries(x.skills).filter(([, k]) => k.t > wiped));
+    return { skills, days: x.days.filter(d => d > wipeDay || (d === wipeDay && Object.keys(skills).length)) };
+  };
+  const x = left(a), y = left(b), out = { ...fresh(), ...a, wiped, skills: { ...x.skills }, days: [...new Set([...x.days, ...y.days])].sort() };
+  // More tries alone wins, so a device that was behind can't undo a skill. On a tie the latest wins, but steps never go back.
+  for (const [id, k] of Object.entries(y.skills)) {
+    const mine = out.skills[id];
+    if (!mine) { out.skills[id] = k; continue; }
+    const n = (k.n || 0) - (mine.n || 0), best = n > 0 || (!n && k.t > mine.t) ? k : mine;
+    out.skills[id] = n ? best : { ...best, step: Math.max(k.step || 0, mine.step || 0) };
+  }
   return out;
 }
 export const valid = x => !!x && x.v === 1 && typeof x.skills === 'object' && Array.isArray(x.days);

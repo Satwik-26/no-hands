@@ -81,4 +81,9 @@ assert.equal(C.streak(['2027-01-11', '2027-01-15'], '2027-01-15').n, 1); // thre
 assert.equal(C.streak(['2027-01-15', '2027-01-20'], '2027-01-20').n, 2); // two missed in each of two weeks
 const m = C.merge({ ...C.fresh(), days: ['a'], skills: { x: { t: 1 } } }, { ...C.fresh(), days: ['b'], skills: { x: { t: 2 }, y: { t: 1 } } });
 assert.deepEqual([m.days, m.skills.x.t, !!m.skills.y], [['a', 'b'], 2, true]);
+const T0 = new Date(2027, 0, 10, 12).getTime(), sk = o => ({ step: 1, solo: false, lvl: 0, pass: null, due: null, n: 0, t: 0, ...o }), S = (skills, days, wiped = 0) => ({ ...C.fresh(), skills, days, wiped });
+const pair = [S({ x: sk({ step: 4, n: 2, t: 5 }), z: sk({ step: 3, t: 5 }) }, ['2027-01-01']), S({ x: sk({ step: 2, n: 0, t: 9 }), z: sk({ step: 1, t: 9 }) }, ['2027-01-02'])];
+for (const [a, b] of [pair, [...pair].reverse()]) { const r = C.merge(a, b); assert.deepEqual([r.skills.x.step, r.skills.x.n, r.skills.z.step, r.skills.z.t, r.days.length], [4, 2, 3, 9, 2], 'a device that was behind can’t undo progress'); assert.deepEqual(C.merge(r, b), r); }
+const wiped = C.merge(S({}, [], T0), S({ old: sk({ t: T0 - 1 }), after: sk({ t: T0 + 1 }) }, ['2027-01-09', '2027-01-10', '2027-01-11']));
+assert.deepEqual([Object.keys(wiped.skills), wiped.days, wiped.wiped], [['after'], ['2027-01-10', '2027-01-11'], T0], 'erasing on one device erases older rides everywhere');
 console.log(`ok: ${all.length} queries on ${C.SEEDS.length} data sets`);

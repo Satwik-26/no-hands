@@ -1,8 +1,8 @@
 // Keeps the app on the device so it opens with no internet.
 // A new version downloads in the background and takes over from the home screen (app.js says when), so one visit never mixes two versions.
-const APP = 'app-e21a670a5c71'; // stamped by `npm run make`, so every change to the files is a new version
+const APP = 'app-64c52e57f322'; // stamped by `npm run make`, so every change to the files is a new version
 const PYTHON = 'python-0.29.5'; // its own cache, so an app update doesn't download 12 MB again
-const FILES = ['./', 'style.css', 'manifest.webmanifest', 'app.js', 'art.js', 'core.js', 'content.js', 'content-py.js', 'content-algo.js', 'content-ml.js', 'py-made.js', 'py.js', 'pyload.js', 'pyrunner.js', 'pyworker.js', 'sqlworker.js', 'vendor/sql-wasm-inline.js', 'icons/180.png', 'icons/192.png', 'fonts/lexend-latin-400-normal.woff2', 'fonts/lexend-latin-600-normal.woff2', 'fonts/lexend-latin-800-normal.woff2', 'fonts/jetbrains-mono-latin-400-normal.woff2', 'fonts/jetbrains-mono-latin-700-normal.woff2'];
+const FILES = ['./', 'style.css', 'manifest.webmanifest', 'app.js', 'art.js', 'core.js', 'content.js', 'content-py.js', 'content-algo.js', 'content-ml.js', 'py-made.js', 'py.js', 'pyload.js', 'pyrunner.js', 'pyworker.js', 'sqlworker.js', 'account.js', 'config.js', 'privacy.html', 'vendor/firebase.js', 'vendor/sql-wasm-inline.js', 'icons/180.png', 'icons/192.png', 'fonts/lexend-latin-400-normal.woff2', 'fonts/lexend-latin-600-normal.woff2', 'fonts/lexend-latin-800-normal.woff2', 'fonts/jetbrains-mono-latin-400-normal.woff2', 'fonts/jetbrains-mono-latin-700-normal.woff2'];
 const PY_FILES = ['pyodide.mjs', 'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.zip'].map(f => 'vendor/py/' + f);
 
 self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' }))))));
@@ -18,7 +18,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   e.respondWith((async () => {
-    const hit = await caches.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true });
+    const hit = await caches.match(e.request.mode === 'navigate' && !u.pathname.endsWith('/privacy.html') ? './' : e.request, { ignoreSearch: true });
     if (hit) return hit;
     const r = await fetch(e.request);
     if (r.status === 200 && u.pathname.includes('/vendor/py/')) { const copy = r.clone(); e.waitUntil(caches.open(PYTHON).then(c => c.put(e.request, copy)).catch(() => {})); }

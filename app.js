@@ -1,6 +1,7 @@
 import { codeOf, fillAnswer, HOLE } from './content.js';
 import * as C from './core.js';
 import * as PY from './py.js';
+import * as ACC from './account.js';
 import { MADE } from './py-made.js';
 const { SKILLS, TRACKS, trackOf } = C;
 import { kapi, face, scene, badge } from './art.js';
@@ -22,7 +23,7 @@ let st = store.get('nohands'); st = C.valid(st) ? { ...C.fresh(), ...st } : C.fr
 let ses = store.get('nohands-ride'); if (!ses?.items?.[ses.i] || !byId(ses.items[ses.i].id)) ses = null;
 let cloud = null, busy = false, again = false;
 const keep = () => store.set('nohands-ride', ses);
-function save() { store.set('nohands', st); push(); }
+function save() { store.set('nohands', st); push(); ACC.later(); }
 async function push() {
   if (!cloud) return;
   if (busy) { again = true; return; }
@@ -166,7 +167,7 @@ function home() {
   <header class="hero">${scene}
     <div class="wrap top"><span class="brand">No Hands</span>
       <span class="pill" title="Streak">${flame()}${sk.n}<span class="sr">day streak</span></span>
-      <button class="pill" id="snd" aria-pressed="${!!st.sound}" aria-label="Sound">${speaker(st.sound)}</button></div>
+      ${ACC.on ? `<button class="pill" id="who" aria-label="${ACC.me() ? 'Your account' : 'Sign in'}">${ACC.me() ? person : 'Sign in'}</button>` : ''}<button class="pill" id="snd" aria-pressed="${!!st.sound}" aria-label="Sound">${speaker(st.sound)}</button></div>
     <div class="wrap heroin"><div class="pitch">
       <div class="seg" role="group" aria-label="What to practise">${Object.entries(TRACKS).map(([k, t]) => `<button data-track="${k}" aria-pressed="${k === T}">${t.name}</button>`).join('')}</div>
       <h1>${isNew ? `${title} with no help` : solo === mine.length ? `All ${mine.length}, no hands` : `${solo} of ${mine.length} ${kind} skills with no hands`}</h1>
@@ -183,8 +184,9 @@ function home() {
   </div>
   <section class="how"><div class="wrap"><h2>Every skill takes help away</h2><ol>
     ${[['Watch', T !== 'sql' ? 'See code run one line at a time.' : 'See a query built line by line, with its result.'], ['Fill', T !== 'sql' ? 'Same kind of code, with three gaps.' : 'Same kind of query, with three gaps.'], ['Order', 'All the lines, shuffled.'], ['Alone', 'Blank page. Do it again on a later day and it’s yours.']].map(([t, d], i) => `<li>${kapi({ help: 3 - i, up: i === 3, mood: i === 3 ? 'wow' : 'happy' })}<b>${t}</b><p>${d}</p></li>`).join('')}</ol></div></section></main>
-  <footer class="wrap data"><p>${cloud ? 'Your progress is saved to your Claude account.' : 'Your progress stays on this device. Nothing is sent to us.'}</p><button class="btn plain" id="erase">Erase my progress</button></footer>`;
+  <footer class="wrap data"><p>${cloud ? 'Your progress is saved to your Claude account.' : ACC.me() ? 'Your progress is saved to your account.' : 'Your progress stays on this device. Nothing is sent to us.'}${ACC.on ? ' <a href="privacy.html">Privacy</a>' : ''}</p><button class="btn plain" id="erase">Erase my progress</button></footer>`;
   $('#erase').onclick = erase;
+  $('#who')?.addEventListener('click', account);
   $('#go').onclick = () => { sfx.tap(); paused ? play() : start(C.plan(st, today(), pickN, T)); };
   $$('[data-track]').forEach(b => b.onclick = () => { if (b.dataset.track === T) return; sfx.tap(); st.track = b.dataset.track; save(); home(); $(`[data-track="${st.track}"]`).focus({ preventScroll: true }); });
   $('#snd').onclick = e => { st.sound = !st.sound; save(); e.currentTarget.innerHTML = speaker(st.sound); e.currentTarget.setAttribute('aria-pressed', st.sound); sfx.yes(); };
@@ -232,10 +234,29 @@ function sheet(id) {
   $('#x', dlg).onclick = () => dlg.close();
   dlg.showModal();
 }
-function erase() {
-  dlg.innerHTML = `<h2 id="dt">Erase your progress?</h2><p>Your streak and every skill go back to zero. You can’t undo this.</p><button class="btn plain" id="x">Keep it</button><button class="btn hot" id="yes">Erase it all</button>`;
+const G = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.5c0-1.6-.2-3.1-.4-4.5H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.5z"/><path fill="#FBBC05" d="M10.5 28.6a14.5 14.5 0 0 1 0-9.2l-8-6.2a24 24 0 0 0 0 21.6l8-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg>';
+const person = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.5" r="4.5"/><path d="M3 21c0-5 4-8 9-8s9 3 9 8Z"/></svg>';
+function account() {
+  sfx.tap();
+  const me = ACC.me(), away = '<p class="small">No sign-in needed to ride. <a href="privacy.html">What we save</a></p>';
+  dlg.innerHTML = me ? `<h2 id="dt">Your account</h2><p>${esc(me.email || 'Signed in with Google')}</p><p id="sync">${esc(ACC.note || 'Checking your progress…')}</p><button class="btn ok" id="x">Close</button><button class="btn plain" id="out">Sign out</button><button class="btn plain" id="del">Delete account</button><p class="small"><a href="privacy.html">What we save</a></p>`
+    : `<h2 id="dt">Same progress on every device</h2><p>Sign in and your streak and skills follow you. What you’ve done here is added to your account. Rides you do offline join in when you’re back online.</p><button class="btn google" id="in">${G}Continue with Google</button><button class="btn plain" id="x">Not now</button>${away}`;
   $('#x', dlg).onclick = () => dlg.close();
-  $('#yes', dlg).onclick = () => { dlg.close(); st = C.fresh(); ses = null; keep(); save(); home(); scrollTo(0, 0); say('Your progress is erased.'); };
+  $('#in', dlg)?.addEventListener('click', () => { if (!navigator.onLine) { $('.small', dlg).textContent = 'You need internet to sign in. Try again when you’re back online.'; return; } ACC.signIn(); });
+  $('#out', dlg)?.addEventListener('click', () => sure('Sign out?', 'Your progress stays in your account. This device goes back to zero until you sign in again.', 'Sign out', async () => { if (!await ACC.signOut()) tell('You’re still signed in. There are rides here that haven’t synced yet, so try again when you’re online.'); }));
+  $('#del', dlg)?.addEventListener('click', () => sure('Delete your account?', 'Your saved progress and your sign-in are deleted for good. The copy on this device stays. Google may ask you to sign in once more.', 'Delete it', () => ACC.erase()));
+  if (!dlg.open) dlg.showModal();
+}
+function sure(title, text, label, go) {
+  dlg.innerHTML = `<h2 id="dt">${title}</h2><p>${text}</p><button class="btn plain" id="x">Go back</button><button class="btn hot" id="yes">${label}</button>`;
+  $('#x', dlg).onclick = account;
+  $('#yes', dlg).onclick = async e => { e.currentTarget.disabled = true; await go(); if (dlg.open && $('#yes', dlg)) dlg.close(); };
+}
+function tell(text) { dlg.innerHTML = `<h2 id="dt">Your account</h2><p>${esc(text)}</p><button class="btn ok" id="x">OK</button>`; $('#x', dlg).onclick = () => dlg.close(); if (!dlg.open) dlg.showModal(); }
+function erase() {
+  dlg.innerHTML = `<h2 id="dt">Erase your progress?</h2><p>Your streak and every skill go back to zero${ACC.me() ? ', on every device you’re signed in on' : ''}. You can’t undo this.</p><button class="btn plain" id="x">Keep it</button><button class="btn hot" id="yes">Erase it all</button>`;
+  $('#x', dlg).onclick = () => dlg.close();
+  $('#yes', dlg).onclick = () => { dlg.close(); st = { ...C.fresh(), sound: st.sound, wiped: ACC.me() ? Date.now() : 0 }; ses = null; keep(); save(); home(); scrollTo(0, 0); say('Your progress is erased.'); };
   dlg.showModal();
 }
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
@@ -473,3 +494,9 @@ function finish() {
 const plain = () => new Promise((ok, no) => { const t = document.createElement('script'); t.src = 'vendor/sql-asm.js'; t.onload = () => ok(window.initSqlJs()); t.onerror = no; document.head.append(t); });
 const ready = window.initSqlJs().catch(plain).then(x => { SQL = x; }).catch(e => { console.error(e); app.innerHTML = '<p class="load">The database didn’t load. Refresh the page to try again.</p>'; throw e; });
 home();
+ACC.init({
+  get: () => st, tell,
+  set: m => { const moved = JSON.stringify([m.skills, m.days]) !== JSON.stringify([st.skills, st.days]); st = m; store.set('nohands', st); if (moved && view === 'home') home(); },
+  reset: () => { st = { ...C.fresh(), sound: st.sound }; ses = null; keep(); store.set('nohands', st); home(); },
+  changed: () => { const s = $('#sync', dlg); if (s) s.textContent = ACC.note; const w = $('#who'); if (w && !!w.querySelector('svg') !== !!ACC.me()) home(); }
+});
