@@ -1,0 +1,10 @@
+const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.mjs': 'text/javascript', '.wasm': 'application/wasm' }; let extra = '';
+http.createServer((q, r) => { const f = path.join(process.cwd(), q.url === '/' ? 'index.html' : q.url); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(f)] || 'text/plain', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https:; font-src https:; script-src 'self' 'unsafe-inline'" + extra }); r.end(d); }); }).listen(8140);
+(async () => { const b = await chromium.launch();
+  for (const w of ['', " 'wasm-unsafe-eval'"]) { extra = w;
+    const p = await (await b.newContext()).newPage(); p.on('pageerror', e => console.log('ERR', e.message));
+    await p.addInitScript(() => { let d = { v: 1, skills: { group: { step: 4, solo: true, lvl: 1, pass: '2026-01-01', due: '2099-01-01', n: 2, t: 5 } }, days: ['2026-12-24'], sound: true }; window.puts = []; window.claude = { use: async n => { await new Promise(r => setTimeout(r, 300)); return n === 'user' ? { id: async () => 'u_1' } : { doc: p => ({ get: async () => ({ exists: true, metadata: {}, data: () => Object.freeze(d) }), set: async v => { window.puts.push([p, v]); } }) }; } }; });
+    await p.goto('http://localhost:8140/'); await p.waitForTimeout(900); console.log(await p.textContent('h1'));
+    await p.click('#go'); await p.waitForSelector('#nx', { timeout: 15000 }); console.log('csp[' + w + '] runs, rows:', await p.textContent('.rows'), JSON.stringify((await p.evaluate(() => window.puts)).map(x => [x[0], Object.keys(x[1].skills)])));
+  } await b.close(); process.exit(); })().catch(e => { console.log(e.message); process.exit(1); });

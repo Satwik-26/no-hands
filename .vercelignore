@@ -1,0 +1,5 @@
+checks
+shots
+*.mjs
+!vendor/**/*.mjs
+.github

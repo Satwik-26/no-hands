@@ -1,0 +1,9 @@
+{
+  "name": "no-hands",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test-app.mjs && node test.mjs && node test-py.mjs",
+    "make": "node test-py.mjs --make && node test-app.mjs --make"
+  }
+}

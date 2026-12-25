@@ -1,0 +1,16 @@
+{
+  "name": "No Hands",
+  "short_name": "No Hands",
+  "description": "Daily practice in SQL, Python, algorithms and ML. Help fades until you can write the code alone.",
+  "id": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffc933",
+  "theme_color": "#ffc933",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icons/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
